@@ -1,0 +1,27 @@
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  collation: utf8mb4_unicode_ci
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  host: <%= ENV.fetch("DB_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("DB_PORT", 3306) %>
+  username: <%= ENV.fetch("DB_USER", "awsom") %>
+  password: <%= ENV.fetch("DB_PASS", "awsom_password") %>
+  database: slack_feature_pipeline_development
+
+test:
+  <<: *default
+  host: 127.0.0.1
+  username: <%= ENV.fetch("DB_USER", "awsom") %>
+  password: <%= ENV.fetch("DB_PASS", "awsom_password") %>
+  database: slack_feature_pipeline_test
+
+production:
+  <<: *default
+  database: <%= ENV.fetch("DB_NAME", "slack_feature_pipeline") %>
+  username: <%= ENV.fetch("DB_USER", "awsom") %>
+  password: <%= ENV["DB_PASS"] %>
+  socket: <%= ENV["INSTANCE_UNIX_SOCKET"] %>

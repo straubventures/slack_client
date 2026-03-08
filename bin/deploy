@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Deploy the Slack Feature Pipeline to GCP Cloud Run.
+#
+# Usage:
+#   bin/deploy       # build, migrate, and deploy
+#
+# Prerequisites:
+#   - gcloud CLI authenticated
+#   - Cloud SQL instance: awsom-student-db (shared with awsom-backend)
+#   - Database: slack_feature_pipeline created on that instance
+
+PROJECT="awsomapp-479523"
+REGION="us-central1"
+SERVICE="slack-pipeline"
+IMAGE="gcr.io/${PROJECT}/slack-feature-pipeline"
+
+# Shared Cloud SQL instance (MySQL 8.4)
+CLOUD_SQL_INSTANCE="${PROJECT}:${REGION}:awsom-student-db"
+
+gcloud config set project "$PROJECT"
+
+echo "==> Building container image..."
+gcloud builds submit --tag "$IMAGE" --timeout=600
+
+echo "==> Deploying service..."
+gcloud run deploy "$SERVICE" \
+  --image "$IMAGE" \
+  --region "$REGION" \
+  --platform managed \
+  --allow-unauthenticated \
+  --port 3002 \
+  --add-cloudsql-instances "$CLOUD_SQL_INSTANCE" \
+  --set-env-vars "RAILS_ENV=production,RAILS_LOG_TO_STDOUT=1,INSTANCE_UNIX_SOCKET=/cloudsql/${CLOUD_SQL_INSTANCE},DB_USER=awsom,DB_NAME=slack_feature_pipeline" \
+  --update-secrets "DB_PASS=DB_PASS:latest,SLACK_BOT_TOKEN=SLACK_BOT_TOKEN:latest,SLACK_SIGNING_SECRET=SLACK_SIGNING_SECRET:latest,ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,GITHUB_TOKEN=SLACK_PIPELINE_GITHUB_TOKEN:latest,NATHAN_SLACK_USER_ID=NATHAN_SLACK_USER_ID:latest,SECRET_KEY_BASE=SLACK_PIPELINE_SECRET_KEY_BASE:latest" \
+  --memory 512Mi \
+  --cpu 1 \
+  --min-instances 0 \
+  --max-instances 3 \
+  --no-cpu-throttling \
+  --timeout 300
+
+echo "==> Running migrations..."
+gcloud run jobs execute slack-pipeline-migrate --region "$REGION" --wait 2>/dev/null || {
+  echo "    (Create the migration job first — see docs/deployment.md)"
+}
+
+echo "==> Done!"

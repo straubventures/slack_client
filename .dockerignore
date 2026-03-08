@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env*
+log/*
+tmp/*
+spec/
+docs/
+README.md
+Procfile
