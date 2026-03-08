@@ -1,24 +1,47 @@
-# README
+# Slack Feature Request Pipeline
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A Slack-based feature intake and delivery system that converts structured feature requests into Claude-generated pull requests with automated checks and engineer notification.
 
-Things you may want to cover:
+## How It Works
 
-* Ruby version
+1. User runs `/feature` in Slack, fills out a modal form
+2. Request is persisted, risk-classified, and enqueued for processing
+3. Claude analyzes the spec and produces a plan (and optionally a code patch)
+4. If code is generated: clone repo, apply patch, run tests/lint, create PR
+5. Nathan gets a Slack DM with the PR link and summary
 
-* System dependencies
+## Tech Stack
 
-* Configuration
+- **Rails 8.1** (API-only) + **Puma**
+- **Solid Queue** (MySQL-backed background jobs, no Redis)
+- **MySQL 8.4** (Cloud SQL)
+- **slack-ruby-client**, **Octokit**, **Anthropic** gem, **ruby-git**
 
-* Database creation
+## Local Setup
 
-* Database initialization
+```bash
+cp .env.example .env   # fill in your credentials
+bundle install
+rails db:create db:migrate db:seed
+rails server -p 3002
+```
 
-* How to run the test suite
+Requires MySQL running locally (or via Cloud SQL proxy).
 
-* Services (job queues, cache servers, search engines, etc.)
+## Running Tests
 
-* Deployment instructions
+```bash
+bundle exec rspec
+```
 
-* ...
+## Deployment
+
+Deploys to GCP Cloud Run. See [docs/deployment.md](docs/deployment.md) for full instructions.
+
+```bash
+bin/deploy
+```
+
+## Architecture
+
+See [docs/architecture.md](docs/architecture.md) for data model, service objects, API endpoints, risk classification, and autonomy modes.
